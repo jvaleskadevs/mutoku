@@ -1,0 +1,27 @@
+{
+  "accountAssociation": {
+    "header": "PASTE_HEADER",
+    "payload": "PASTE_PAYLOAD",
+    "signature": "PASTE_SIGNATURE"
+  },
+  "miniapp": {
+    "version": "1",
+    "name": "Mutoku",
+    "homeUrl": "https://mutoku.vercel.app",
+    "iconUrl": "https://mutoku.vercel.app/icon.png",
+    "imageUrl": "https://mutoku.vercel.app/opengraph-image.png",
+    "buttonTitle": "Play Mutoku",
+    "splashImageUrl": "https://mutoku.vercel.app/icon.png",
+    "splashBackgroundColor": "#f3ecdc",
+    "subtitle": "Sudoku with your own alphabet",
+    "description": "A pencil-sketched sudoku with customizable alphabet.",
+    "primaryCategory": "games",
+    "tags": ["sudoku", "puzzle", "game"],
+    "heroImageUrl": "https://mutoku.vercel.app/opengraph-image.png",
+    "tagline": "Play a sudoku with your alphabet",
+    "ogTitle": "Mutoku - sudoku with your own alphabet",
+    "ogDescription": "A pencil-sketched sudoku with customizable alphabet.",
+    "ogImageUrl": "https://mutoku.vercel.app/opengraph-image.png",
+    "castShareUrl": "https://mutoku.vercel.app"
+  }
+}
