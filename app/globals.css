@@ -1,4 +1,6 @@
 :root {
+  color-scheme: light;
+
   --paper: #f3ecdc;
   --ink: #242428;
   --pencil: #3f5f7d;
@@ -7,6 +9,11 @@
 
 * { box-sizing: border-box; }
 
+html {
+  min-height: 100%;
+  background-color: #e9e0cc !important;
+  overscroll-behavior: none;
+}
 
 body {
   margin: 0;
