@@ -1,8 +1,8 @@
 {
   "accountAssociation": {
-    "header": "PASTE_HEADER",
-    "payload": "PASTE_PAYLOAD",
-    "signature": "PASTE_SIGNATURE"
+    "header": "eyJmaWQiOjEzNTA1LCJ0eXBlIjoiY3VzdG9keSIsImtleSI6IjB4OTA4MzQ1YjE2YjM2NjBGMkQyYjhmMjc5MmEwNUM0RWFhQjQ1OTJBNiJ9",
+    "payload": "eyJkb21haW4iOiJtdXRva3UudmVyY2VsLmFwcCJ9",
+    "signature": "snRTZq9s/6dpXe3G9PlXBcmpOaCnGHena7QWxrv5nXJUDdvJztDWldwuUExQu6UpogN+Utp09nLTaVXC9Cs6IRw="
   },
   "miniapp": {
     "version": "1",
@@ -18,7 +18,7 @@
     "primaryCategory": "games",
     "tags": ["sudoku", "puzzle", "game"],
     "heroImageUrl": "https://mutoku.vercel.app/opengraph-image.png",
-    "tagline": "Play a sudoku with your alphabet",
+    "tagline": "Make it your sudoku",
     "ogTitle": "Mutoku - sudoku with your own alphabet",
     "ogDescription": "A pencil-sketched sudoku with customizable alphabet.",
     "ogImageUrl": "https://mutoku.vercel.app/opengraph-image.png",
