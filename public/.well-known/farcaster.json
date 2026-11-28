@@ -18,8 +18,8 @@
     "primaryCategory": "games",
     "tags": ["sudoku", "puzzle", "game"],
     "heroImageUrl": "https://mutoku.vercel.app/opengraph-image.png",
-    "tagline": "Make it your sudoku",
-    "ogTitle": "Mutoku - sudoku with your own alphabet",
+    "tagline": "Sudoku with your own alphabet",
+    "ogTitle": "Mutoku",
     "ogDescription": "A pencil-sketched sudoku with customizable alphabet.",
     "ogImageUrl": "https://mutoku.vercel.app/opengraph-image.png",
     "castShareUrl": "https://mutoku.vercel.app"
