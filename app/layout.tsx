@@ -7,7 +7,7 @@ const kalam = Kalam({ subsets: ['latin'], weight: ['300', '400', '700'], variabl
 
 const embed = {
   version: '1',
-  imageUrl: 'https://mutoku.vercel.app/opengraph-image.png',
+  imageUrl: 'https://mutoku.vercel.app/miniapp.png',
   button: {
     title: 'Play Mutoku',
     action: {

@@ -9,7 +9,7 @@
     "name": "Mutoku",
     "homeUrl": "https://mutoku.vercel.app",
     "iconUrl": "https://mutoku.vercel.app/icon.png",
-    "imageUrl": "https://mutoku.vercel.app/opengraph-image.png",
+    "imageUrl": "https://mutoku.vercel.app/miniapp.png",
     "buttonTitle": "Play Mutoku",
     "splashImageUrl": "https://mutoku.vercel.app/icon.png",
     "splashBackgroundColor": "#f3ecdc",
