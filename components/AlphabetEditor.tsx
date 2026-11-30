@@ -33,6 +33,9 @@ export default function AlphabetEditor({ alphabet, onApply, onReset, resetKey }:
   const [bad, setBad] = useState(false);
   const [flash, setFlash] = useState<number | null>(null);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const erased = useRef(false);
+  const composing = useRef(false);
+  const took = useRef<number | null>(null);
 
   useEffect(() => {
     setDraft(alphabet);
@@ -50,7 +53,7 @@ export default function AlphabetEditor({ alphabet, onApply, onReset, resetKey }:
     const next = inputs.current[i];
     if (next) {
       next.focus();
-      next.select();
+      //next.select();
     }
   };
 
@@ -71,8 +74,14 @@ export default function AlphabetEditor({ alphabet, onApply, onReset, resetKey }:
     setNote('applied to the board');
     onApply(next);
   };
+  
+  const revert = (i: number) => {
+    if (composing.current) return;
+    const el = inputs.current[i];
+    if (el) el.value = draft[i];
+  };
 
-  const write = (i: number, raw: string) => {
+  const write = (i: number, raw: string): boolean => {
     const parts = segment(raw);
     const current = draft[i];
 
@@ -84,25 +93,32 @@ export default function AlphabetEditor({ alphabet, onApply, onReset, resetKey }:
       const next = draft.slice();
       next[i] = '';
       commit(next);
-      return;
+      return false;
+    }
+
+    if (ch === current) {
+      revert(i);
+      return false;
     }
 
     const clash = draft.findIndex((s, j) => j !== i && s === ch);
     if (clash >= 0) {
+      revert(i);
       setFlash(clash);
       setBad(true);
       setNote(`"${ch}" is already in slot ${clash + 1}`);
-      return;
+      return false;
     }
 
     const next = draft.slice();
     next[i] = ch;
     commit(next);
-    //if (i < 8) focusSlot(i + 1);
+    return true;
   };
 
   const onKeyDown = (i: number, e: React.KeyboardEvent<HTMLInputElement>) => {
     if (MODIFIERS.has(e.key)) return;
+
     if (e.key === 'Enter' || e.key === 'ArrowRight') {
       e.preventDefault();
       if (i < 8) focusSlot(i + 1);
@@ -113,9 +129,24 @@ export default function AlphabetEditor({ alphabet, onApply, onReset, resetKey }:
       if (i > 0) focusSlot(i - 1);
       return;
     }
-    if (e.key === 'Backspace' && !draft[i] && i > 0) {
+
+    if (e.key === 'Backspace' || e.key === 'Delete') {
       e.preventDefault();
-      focusSlot(i - 1);
+      erased.current = true;
+      if (draft[i]) {
+        write(i, '');
+        return;
+      }
+      if (i > 0) focusSlot(i - 1);
+      return;
+    }
+    
+    // take the character here so no composition starts at all
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return; // keyboard gave no character
+    if (e.key.length === 1 || /\p{Extended_Pictographic}/u.test(e.key)) {
+      e.preventDefault();
+      took.current = i;
+      if (write(i, e.key) && i < 8) focusSlot(i + 1);
     }
   };
 
@@ -138,14 +169,42 @@ export default function AlphabetEditor({ alphabet, onApply, onReset, resetKey }:
               flash === i ? 'flash' : '',
               ch && !/^[\p{L}\p{N}]$/u.test(ch) ? 'glyph-tight' : '',
             ].filter(Boolean).join(' ')}
-            onFocus={(e) => e.target.select()}
+            onFocus={(e) => {
+              erased.current = false;
+              const el = e.currentTarget;
+              const pos = Math.max(0, el.value.length - 1);
+              el.setSelectionRange(pos, pos);
+            }}
+            onBlur={() => { 
+              erased.current = false; 
+              composing.current = false;
+              took.current = null;
+            }}
+            onCompositionStart={() => { composing.current = true; }}
+            onCompositionEnd={(e) => {
+              composing.current = false;
+              if (took.current === i) { took.current = null; return; }
+              erased.current = false;
+              if (write(i, e.currentTarget.value)) {
+                if (i < 8) focusSlot(i + 1);
+              } else {
+                const el = inputs.current[i];
+                if (el) el.value = draft[i]; 
+              }
+            }}
             onChange={(e) => {
-              const before = draft[i];
-              write(i, e.target.value);
-              if (i < 8 && draft[i] === before) return;
-              if (i < 8) focusSlot(i + 1);
+              //if ((e.nativeEvent as InputEvent).isComposing) composing.current = true;
+              if (took.current === i) { took.current = null; return; }
+              if (e.target.value === '' && !erased.current) return;
+              erased.current = false;
+              if (write(i, e.target.value) && i < 8) focusSlot(i + 1);
             }}
             onKeyDown={(e) => onKeyDown(i, e)}
+            onClick={(e) => {
+              const el = e.currentTarget;
+              const pos = Math.max(0, el.value.length - 1);
+              el.setSelectionRange(pos, pos);
+            }}
           />
         ))}
       </div>
