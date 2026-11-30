@@ -188,6 +188,11 @@ h1 .phrase::after {
 .tools button { padding: 5px 11px; }
 .tools .danger { color: var(--red); border-color: #c08a83; }
 .tools button:disabled { opacity: 0.35; cursor: default; }
+.tools .arrow {
+  min-width: 4.5ch;
+  font-size: 1.15em;
+  line-height: 1;
+}
 
 .foot { margin: 11px 0 0; text-align: center; font-size: 12px; font-weight: 300; color: #6c6355; min-height: 16px; }
 .foot.bad { color: var(--red); }
@@ -277,7 +282,8 @@ h1 .phrase::after {
 }
 
 .slots input:focus { background: #fff; border-style: solid; border-color: var(--ink); }
-.slots input.flash { border-color: var(--red); animation: nudge .3s; }
+.slots input.flash { color: var(--red); border-color: var(--red); animation: nudge .3s; }
+.set-note { min-height: 1.4em; }
 
 @keyframes nudge {
   50% { transform: translateX(-2px) rotate(-3deg); }

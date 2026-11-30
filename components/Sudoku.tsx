@@ -290,20 +290,32 @@ export default function Sudoku() {
   );
 
   useEffect(() => {
+    const isField = (t: EventTarget | null) => {
+      const el = t as HTMLElement | null;
+      if (!el || !el.tagName) return false;
+      return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' ||
+             el.tagName === 'SELECT' || el.isContentEditable;
+    };
+
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        if (e.shiftKey) redo();
-        else undo();
+      /* let the alphabet editor (and anything else editable) own its keys */
+      if (isField(e.target)) return;
+
+      /* modifier combos: handle undo/redo, pass everything else to the browser */
+      if (e.ctrlKey || e.metaKey) {
+        const k = e.key.toLowerCase();
+        if (k === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) redo();
+          else undo();
+        } else if (k === 'y') {
+          e.preventDefault();
+          redo();
+        }
         return;
       }
-      
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
-        e.preventDefault();
-        redo();
-        return;
-      }
-      
+      if (e.altKey) return;
+
       if (e.key === 'Backspace' || e.key === 'Delete') {
         e.preventDefault();
         if (selected >= 0 && !game.givens[selected]) {
@@ -323,7 +335,7 @@ export default function Sudoku() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [place, selected, game.givens, writeCell, undo, keymap]);
+  }, [place, selected, game.givens, writeCell, undo, redo, keymap]);
 
   const hint = () => {
     if (!ready || solved) return;
@@ -438,25 +450,25 @@ export default function Sudoku() {
       </div>
 
       <div className="tools">
-        <button onClick={() => newGame(game.difficulty)}>new page</button>
+        <button onClick={() => newGame(game.difficulty)}>new</button>
         <button onClick={hint}>hint</button>
         <button onClick={() => {
           if (selected >= 0 && !game.givens[selected]) {
             writeCell(selected, '');
           }
         }}>erase</button>
-        <button onClick={undo} disabled={!canUndo} title="undo (ctrl+z)">undo</button>
-        <button onClick={redo} disabled={!canRedo} title="redo (ctrl+shift+z)">redo</button>
+        <button onClick={undo} disabled={!canUndo} title="undo (ctrl+z)" aria-label="undo" className="arrow">↩</button>
+        <button onClick={redo} disabled={!canRedo} title="redo (ctrl+shift+z)" aria-label="redo" className="arrow">↪</button>
         <button className="danger" onClick={reveal}>
           {revealed ? 'hide answer' : 'show answer'}
         </button>
       </div>
       
-      <p className={`foot ${bad.size ? 'bad' : ''}`}>{note}</p>
+      {/**<p className={`foot ${bad.size ? 'bad' : ''}`}>{note}</p>**/}
       
       <AlphabetEditor alphabet={alphabet} onApply={applyAlphabet} onReset={resetAlphabet} resetKey={resetKey} />
 
-      <p className={`foot ${bad.size ? 'bad' : ''}`}>made with ♥ by j.valeska</p>
+      <p className="foot">made with <span className="foot bad">♥</span> by j.valeska</p>
 
       {solved && (
         <div className="win">
