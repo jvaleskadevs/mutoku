@@ -481,7 +481,8 @@ export default function Sudoku() {
   const selRow = selected >= 0 ? (selected / 9) | 0 : -1;
   const selCol = selected >= 0 ? selected % 9 : -1;
   const selBox = selected >= 0 ? ((selRow / 3) | 0) * 3 + ((selCol / 3) | 0) : -1;
-  const hearts = Math.max(1, 5 - Math.min(4, Math.floor(hints / 2) + Math.floor(slips / 3)));
+  const baseScore = 5 - Math.min(4, Math.floor(hints / 2) + Math.floor(slips / 3));
+  const hearts = hints === 0 && slips <= 2 ? 5 : Math.max(1, Math.min(baseScore, 4));
 /*
       <header className="head">
         <h1>sudoku, but it&apos;s <span className="phrase">I LOVE YOU &lt;3</span></h1>
