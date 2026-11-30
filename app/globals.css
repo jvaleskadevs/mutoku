@@ -200,32 +200,131 @@ h1 .phrase::after {
 .win {
   position: absolute;
   inset: 0;
+  z-index: 5;
   display: grid;
   place-items: center;
-  text-align: center;
   padding: 26px;
-  background: rgba(243,236,220,.94);
-  z-index: 5;
+  text-align: center;
+  overflow: hidden;
+  background: rgba(243, 236, 220, .96);
+  animation: win-fade .25s ease-out;
+}
+@keyframes win-fade { from { opacity: 0 } }
+
+.confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.confetti-piece {
+  position: absolute;
+  top: -40px;
+  border-radius: 1px;
+  line-height: 1;
+  animation-name: confetti-fall;
+  animation-timing-function: cubic-bezier(.25, .6, .4, 1);
+  animation-fill-mode: forwards;
+  will-change: transform, opacity;
+}
+.confetti-piece.circle { border-radius: 50%; }
+.confetti-piece.heart::before { content: '♥'; color: inherit; }
+@keyframes confetti-fall {
+  from { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  70% { opacity: 1; }
+  to { transform: translate3d(var(--drift), 1100px, 0) rotate(var(--spin)); opacity: 0; }
 }
 
-.win .big { font: 700 38px var(--font-script), cursive; transform: rotate(-3deg); }
-.win .small { font-size: 13px; font-weight: 300; color: #6c6355; margin-top: 4px; }
+.win-card { position: relative; z-index: 2; width: 100%; max-width: 360px; }
+
+.hearts { display: flex; justify-content: center; gap: 5px; transform: rotate(-0deg);}
+.hearts .heart { font-size: 36px; color: #b5ad9b; }
+.hearts .heart.on { color: var(--red); }
+
+.win .big { font: 700 42px / 1 var(--font-script), cursive; transform: rotate(-2deg); }
+.win-line { margin: 18px 0 0; font-size: 17px; font-weight: 500; color: #3a352c; }
+.win .small { margin-top: 6px; font-size: 17px; font-weight: 500; color: #4a4438; }
+
+.win-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+}
 
 .win button {
-  margin-top: 16px;
-  font: 700 14px var(--font-hand), cursive;
+  font: 700 15px var(--font-hand), cursive;
   background: var(--ink);
   color: var(--paper);
   border: 0;
   border-radius: 11px 5px 12px 6px;
-  padding: 8px 18px;
+  padding: 9px 20px;
   cursor: pointer;
-  transform: rotate(-1.5deg);
+  transition: transform .12s, background .12s;
+}
+.win button:hover { background: #000; transform: rotate(-1.5deg); }
+
+.win button.secondary {
+  background: rgba(255, 255, 255, .6);
+  color: var(--ink);
+  border: 1.6px solid #9a9282;
+  padding: 8px 16px;
+}
+.win button.secondary:hover { background: #fff; }
+
+.win button.win-dismiss {
+  display: block;
+  margin: 16px auto 0;
+  font: 400 12.5px var(--font-hand), cursive;
+  color: #5c5547;
+  background: none;
+  border: 0;
+  border-bottom: 1.4px solid #b8ad98;
+  border-radius: 0;
+  padding: 0 0 1px;
+}
+.win button.win-dismiss:hover { color: var(--ink); transform: none; }
+
+.win-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  font-size: 13.5px;
+  color: #4a4438;
+  border-top: 1.6px dashed rgba(120, 105, 80, .5);
+}
+.win-bar span { flex: 1; text-align: left; }
+.win-bar button {
+  font: 400 12.5px var(--font-hand), cursive;
+  color: #3a3a40;
+  background: rgba(255, 255, 255, .5);
+  border: 1.6px solid #9a9282;
+  border-radius: 9px 4px 10px 5px;
+  padding: 3px 9px;
+  cursor: pointer;
+  transition: transform .1s, background .12s;
+}
+.win-bar button:hover { background: #fff; transform: rotate(-1.5deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti { display: none; }
+  .win { animation: none; }
+}
+
+.tools .count {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 15px;
+  border-radius: 8px;
+  background: #2b2b2b;
+  color: #fdfbf4;
+  vertical-align: 1px;
 }
 
 .heart { display: inline-block; animation: beat 1.5s ease-in-out infinite; }
 
-.heart-glyph { font-size: .82em; }
+.heart-glyph { font-size: 1em; }
 
 .palette button {
   font: 700 clamp(12px, 3.6vw, 20px) / 1 var(--font-hand), "Segoe UI Symbol", "Apple Symbols", cursive;

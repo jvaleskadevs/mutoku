@@ -106,6 +106,87 @@ type Snapshot = {
 
 const emptyBoard = (): Board => Array(81).fill('');
 
+const CLEAN_LINES = [
+  'nine symbols, zero excuses.',
+  'the pencil never stood a chance.',
+  'no hints. no slips. show-off.',
+  'the grid blinked first.',
+  'someone get this person a bigger page.',
+];
+
+const NEARLY_LINES = [
+  'you made that look suspiciously easy.',
+  'a full page, barely a scratch.',
+  'sharp as a fresh pencil.',
+  'that is the whole page. done.',
+];
+
+const HELPED_LINES = [
+  'the hint button did a lot of the lifting.',
+  'you and the hint button make a decent team.',
+  'the hints were there. you used them. no shame.',
+];
+
+const CONFETTI_COLORS = ['#c8324b', '#e0a63c', '#3f7d5c', '#4a6fa5', '#8e5ba6', '#2b2b2b'];
+
+type Piece = {
+  id: number;
+  left: number;
+  delay: number;
+  dur: number;
+  drift: number;
+  spin: number;
+  color: string;
+  size: number;
+  kind: 'sq' | 'circle' | 'heart';
+};
+
+function Confetti({ count = 80 }: { count?: number }) {
+  const [pieces, setPieces] = useState<Piece[]>([]);
+
+  useEffect(() => {
+    setPieces(
+      Array.from({ length: count }, (_, i) => {
+        const r = Math.random();
+        return {
+          id: i,
+          left: Math.random() * 100,
+          delay: Math.random() * 2.2,
+          dur: 2.8 + Math.random() * 2.4,
+          drift: (Math.random() * 2 - 1) * 160,
+          spin: (Math.random() * 2 - 1) * 720,
+          color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+          size: 7 + Math.random() * 9,
+          kind: r > 0.86 ? 'heart' : r > 0.6 ? 'circle' : 'sq',
+        };
+      }),
+    );
+  }, [count]);
+
+  return (
+    <div className="confetti" aria-hidden="true">
+      {pieces.map((p) => (
+        <span
+          key={p.id}
+          className={`confetti-piece ${p.kind}`}
+          style={{
+            left: `${p.left}%`,
+            width: p.kind === 'heart' ? undefined : p.size,
+            height: p.kind === 'sq' ? p.size * 1.6 : p.kind === 'circle' ? p.size : undefined,
+            fontSize: p.size * 1.7,
+            color: p.color,
+            background: p.kind === 'heart' ? 'none' : p.color,
+            animationDuration: `${p.dur}s`,
+            animationDelay: `${p.delay}s`,
+            '--drift': `${p.drift}px`,
+            '--spin': `${p.spin}deg`,
+          } as CSSProperties}
+        />
+      ))}
+    </div>
+  );
+}
+
 export default function Sudoku() {
   const [game, setGame] = useState<Game>(() => ({
     difficulty: 'normal',
@@ -119,6 +200,10 @@ export default function Sudoku() {
   const [seconds, setSeconds] = useState(0);
   const [note, setNote] = useState('new game, good luck!'); 
   const [revealed, setRevealed] = useState(false);
+  const [hints, setHints] = useState(0);
+  const [slips, setSlips] = useState(0);
+  const [winLine, setWinLine] = useState('');
+  const [winDismissed, setWinDismissed] = useState(false);
   const stash = useRef<Board | null>(null);
   
   const history = useRef<Snapshot[]>([]);
@@ -204,6 +289,9 @@ export default function Sudoku() {
     setCanUndo(false);
     future.current = [];
     setCanRedo(false);
+    setHints(0);
+    setSlips(0);
+    setWinDismissed(false);
     setNote('new game, good luck!');
   }, []);
 
@@ -231,12 +319,20 @@ export default function Sudoku() {
   }, [solved]);
   
   useEffect(() => {
-    if (!ready || solved || revealed) return;
-    if (values.every(Boolean) && bad.size === 0) {
-      setSolved(true);
-      setNote(`finished in ${fmt(seconds)} · ${game.difficulty}`);
-    }
-  }, [ready, values, bad, solved, revealed, seconds, game.difficulty]);
+      if (!ready || solved || revealed) return;
+      if (values.every(Boolean) && bad.size === 0) {
+        setSolved(true);
+        setNote(`finished in ${fmt(seconds)} · ${game.difficulty}`);
+        setWinDismissed(false);
+        setWinLine(
+          hints === 0
+            ? CLEAN_LINES[Math.floor(Math.random() * CLEAN_LINES.length)]
+            : hints <= 2
+              ? NEARLY_LINES[Math.floor(Math.random() * NEARLY_LINES.length)]
+              : HELPED_LINES[Math.floor(Math.random() * HELPED_LINES.length)],
+        );
+      }
+    }, [ready, values, bad, solved, revealed, seconds, game.difficulty, hints]);
 
   const writeCell = useCallback((i: number, ch: string) => {
     if (entriesRef.current[i] === ch) return;
@@ -284,6 +380,10 @@ export default function Sudoku() {
     (idx: number) => {
       if (!ready || selected < 0 || solved) return;
       if (game.givens[selected]) { setNote('that one is already in ink.'); return; }
+      const ch = alphabet[idx];
+      if (entriesRef.current[selected] !== ch && ch !== game.solution[selected]) {
+        setSlips((n) => n + 1);
+      }
       writeCell(selected, alphabet[idx]);
     },
     [ready, selected, solved, game.givens, alphabet, writeCell],
@@ -298,10 +398,9 @@ export default function Sudoku() {
     };
 
     const onKey = (e: KeyboardEvent) => {
-      /* let the alphabet editor (and anything else editable) own its keys */
+      // ignore the alphabet editor (and anything else editable)
       if (isField(e.target)) return;
 
-      /* modifier combos: handle undo/redo, pass everything else to the browser */
       if (e.ctrlKey || e.metaKey) {
         const k = e.key.toLowerCase();
         if (k === 'z') {
@@ -347,6 +446,7 @@ export default function Sudoku() {
       writeCell(pick, game.solution[pick]);
     }
     setSelected(pick);
+    setHints((n) => n + 1);
     setNote('pencil note from me.');
   };
   
@@ -381,6 +481,7 @@ export default function Sudoku() {
   const selRow = selected >= 0 ? (selected / 9) | 0 : -1;
   const selCol = selected >= 0 ? selected % 9 : -1;
   const selBox = selected >= 0 ? ((selRow / 3) | 0) * 3 + ((selCol / 3) | 0) : -1;
+  const hearts = Math.max(1, 5 - Math.min(4, Math.floor(hints / 2) + Math.floor(slips / 3)));
 /*
       <header className="head">
         <h1>sudoku, but it&apos;s <span className="phrase">I LOVE YOU &lt;3</span></h1>
@@ -451,7 +552,7 @@ export default function Sudoku() {
 
       <div className="tools">
         <button onClick={() => newGame(game.difficulty)}>new</button>
-        <button onClick={hint}>hint</button>
+        <button onClick={hint}>hint{hints > 0 && <span className="count">{hints}</span>}</button>
         <button onClick={() => {
           if (selected >= 0 && !game.givens[selected]) {
             writeCell(selected, '');
@@ -468,9 +569,7 @@ export default function Sudoku() {
       
       <AlphabetEditor alphabet={alphabet} onApply={applyAlphabet} onReset={resetAlphabet} resetKey={resetKey} />
 
-      <p className="foot">made with <span className="foot bad">♥</span> by j.valeska</p>
-
-      {solved && (
+      {/*solved && (
         <div className="win">
           <div>
             <div className="big">you got it <span className="heart">&lt;3</span></div>
@@ -478,7 +577,48 @@ export default function Sudoku() {
             <button onClick={() => newGame(game.difficulty)}>one more page</button>
           </div>
         </div>
+      )*/}
+      
+      {solved && !winDismissed && (
+        <div className="win" role="dialog" aria-modal="true" aria-label="puzzle solved">
+          <Confetti />
+          <div className="win-card">
+            <div className="hearts" aria-hidden="true">
+              {Array.from({ length: 5 }, (_, i) => (
+                <span key={i} className={i < hearts ? 'heart on' : 'heart'}>♥</span>
+              ))}
+            </div>
+            <div className="big">you got it <span className="heart">&lt;3</span></div>
+            <p className="win-line">{winLine}</p>
+            <div className="small">
+              finished in {fmt(seconds)} · {game.difficulty} · {hints} hint{hints === 1 ? '' : 's'} · {slips} slip{slips === 1 ? '' : 's'}
+            </div>
+            <div className="win-actions">
+              <button onClick={() => newGame(game.difficulty)}>one more page</button>
+              {game.difficulty !== 'brutal' && (
+                <button className="secondary" onClick={() => newGame(game.difficulty === 'gentle' ? 'normal' : 'brutal')}>
+                  harder
+                </button>
+              )}
+            </div>
+            <button className="win-dismiss" onClick={() => setWinDismissed(true)}>look at the board</button>
+          </div>
+        </div>
       )}
+
+      {solved && winDismissed && (
+        <div className="win-bar">
+          <span>
+            {hints === 0
+              ? `solved in ${fmt(seconds)} with no hints`
+              : `solved in ${fmt(seconds)} · ${hints} hint${hints === 1 ? '' : 's'}`}
+          </span>
+          <button onClick={() => setWinDismissed(false)}>result</button>
+          <button onClick={() => newGame(game.difficulty)}>new</button>
+        </div>
+      )}
+      
+      <p className="foot">made with <span className="foot bad">♥</span> by j.valeska</p>
     </div>
   );
 }
