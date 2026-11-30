@@ -42,7 +42,7 @@ export default function AlphabetEditor({ alphabet, onApply, onReset, resetKey }:
 
   useEffect(() => {
     if (flash === null) return;
-    const id = setTimeout(() => setFlash(null), 320);
+    const id = setTimeout(() => setFlash(null), 666);
     return () => clearTimeout(id);
   }, [flash]);
 
@@ -102,7 +102,7 @@ export default function AlphabetEditor({ alphabet, onApply, onReset, resetKey }:
   };
 
   const onKeyDown = (i: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (MODIFIERS.has(e.key)) return;
+    if (MODIFIERS.has(e.key) || (e.keyCode === 229 && e.key === 'Unidentified')) return;
     if (e.key === 'Enter' || e.key === 'ArrowRight') {
       e.preventDefault();
       if (i < 8) focusSlot(i + 1);

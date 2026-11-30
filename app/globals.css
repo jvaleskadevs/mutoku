@@ -282,7 +282,7 @@ h1 .phrase::after {
 }
 
 .slots input:focus { background: #fff; border-style: solid; border-color: var(--ink); }
-.slots input.flash { color: var(--red); border-color: var(--red); animation: nudge .3s; }
+.slots input.flash { color: var(--red); border-color: var(--red); animation: nudge .66s; }
 .set-note { min-height: 1.4em; }
 
 @keyframes nudge {
