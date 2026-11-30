@@ -97,6 +97,13 @@ type Game = {
   givens: Board;
 };
 
+type Snapshot = {
+  entries: Board;
+  selected: number;
+  revealed: boolean;
+  stash: Board | null;
+};
+
 const emptyBoard = (): Board => Array(81).fill('');
 
 export default function Sudoku() {
@@ -110,9 +117,36 @@ export default function Sudoku() {
   const [selected, setSelected] = useState(-1);
   const [solved, setSolved] = useState(false);
   const [seconds, setSeconds] = useState(0);
-  const [note, setNote] = useState('made with ♥ by j.valeska'); 
+  const [note, setNote] = useState('new game, good luck!'); 
   const [revealed, setRevealed] = useState(false);
   const stash = useRef<Board | null>(null);
+  
+  const history = useRef<Snapshot[]>([]);
+  const [canUndo, setCanUndo] = useState(false);
+  const entriesRef = useRef<Board>(entries);
+  const selectedRef = useRef(selected);
+  const revealedRef = useRef(revealed);
+  entriesRef.current = entries;
+  selectedRef.current = selected;
+  revealedRef.current = revealed;
+  const future = useRef<Snapshot[]>([]);
+  const [canRedo, setCanRedo] = useState(false);
+
+  const currentSnapshot = useCallback((): Snapshot => ({
+    entries: entriesRef.current,
+    selected: selectedRef.current,
+    revealed: revealedRef.current,
+    stash: stash.current,
+  }), []);
+
+  const restore = useCallback((s: Snapshot) => {
+    entriesRef.current = s.entries;
+    setEntries(s.entries);
+    stash.current = s.stash;
+    setRevealed(s.revealed);
+    setSelected(s.selected);
+    setSolved(false);
+  }, []);
 
   const DEFAULT_ALPHABET: string[] = [...SYMBOLS];
   const ALPHA_KEY = 'mutoku_alphabet';
@@ -144,6 +178,10 @@ export default function Sudoku() {
     setEntries(remap);
     alphabetRef.current = next;
     setAlphabet(next);
+    history.current = [];
+    setCanUndo(false);
+    future.current = [];
+    setCanRedo(false);
     try { localStorage.setItem(ALPHA_KEY, JSON.stringify(next)); } catch {}
   }, []);
 
@@ -162,7 +200,11 @@ export default function Sudoku() {
     setSelected(-1);
     setSolved(false);
     setSeconds(0);
-    setNote('made with ♥ by j.valeska');
+    history.current = [];
+    setCanUndo(false);
+    future.current = [];
+    setCanRedo(false);
+    setNote('new game, good luck!');
   }, []);
 
   useEffect(() => {
@@ -197,17 +239,46 @@ export default function Sudoku() {
   }, [ready, values, bad, solved, revealed, seconds, game.difficulty]);
 
   const writeCell = useCallback((i: number, ch: string) => {
-    setEntries((prev) => {
-      const next = prev.slice();
-      next[i] = ch;
-      return next;
-    });
+    if (entriesRef.current[i] === ch) return;
+    history.current.push(currentSnapshot());
+    if (history.current.length > 300) history.current.shift();
+    setCanUndo(true);
+    future.current = [];
+    setCanRedo(false);
+
+    const next = entriesRef.current.slice();
+    next[i] = ch;
+    entriesRef.current = next;
+    setEntries(next);
+
     if (stash.current) {
       const kept = stash.current.slice();
       kept[i] = ch;
       stash.current = kept;
     }
-  }, []);
+  }, [currentSnapshot]);
+    
+  const undo = useCallback(() => {
+    if (solved) return;
+    const prev = history.current.pop();
+    if (!prev) return;
+    future.current.push(currentSnapshot());
+    setCanRedo(true);
+    setCanUndo(history.current.length > 0);
+    restore(prev);
+    setNote('took that one back.');
+  }, [currentSnapshot, restore]);
+
+  const redo = useCallback(() => {
+    if (solved) return;
+    const next = future.current.pop();
+    if (!next) return;
+    history.current.push(currentSnapshot());
+    setCanUndo(true);
+    setCanRedo(future.current.length > 0);
+    restore(next);
+    setNote('put it back.');
+  }, [currentSnapshot, restore]);
 
   const place = useCallback(
     (idx: number) => {
@@ -219,27 +290,40 @@ export default function Sudoku() {
   );
 
   useEffect(() => {
-      const onKey = (e: KeyboardEvent) => {
-        if (e.key === 'Backspace' || e.key === 'Delete') {
-          e.preventDefault();
-          if (selected >= 0 && !game.givens[selected]) {
-            writeCell(selected, '');
-          }
-          return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+        return;
+      }
+      
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        redo();
+        return;
+      }
+      
+      if (e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault();
+        if (selected >= 0 && !game.givens[selected]) {
+          writeCell(selected, '');
         }
-        const k = e.key.toLowerCase();
-        if (k in keymap) { e.preventDefault(); place(keymap[k]); return; }
-        if (selected < 0) return;
-        const r = (selected / 9) | 0;
-        const c = selected % 9;
-        if (e.key === 'ArrowLeft') { e.preventDefault(); setSelected(r * 9 + (c + 8) % 9); }
-        if (e.key === 'ArrowRight') { e.preventDefault(); setSelected(r * 9 + (c + 1) % 9); }
-        if (e.key === 'ArrowUp') { e.preventDefault(); setSelected(((r + 8) % 9) * 9 + c); }
-        if (e.key === 'ArrowDown') { e.preventDefault(); setSelected(((r + 1) % 9) * 9 + c); }
-      };
-      window.addEventListener('keydown', onKey);
-      return () => window.removeEventListener('keydown', onKey);
-    }, [place, selected, game.givens, writeCell, keymap]);
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (k in keymap) { e.preventDefault(); place(keymap[k]); return; }
+      if (selected < 0) return;
+      const r = (selected / 9) | 0;
+      const c = selected % 9;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); setSelected(r * 9 + (c + 8) % 9); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); setSelected(r * 9 + (c + 1) % 9); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); setSelected(((r + 8) % 9) * 9 + c); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); setSelected(((r + 1) % 9) * 9 + c); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [place, selected, game.givens, writeCell, undo, keymap]);
 
   const hint = () => {
     if (!ready || solved) return;
@@ -256,6 +340,17 @@ export default function Sudoku() {
   
   const reveal = () => {
     if (!ready || solved) return;
+
+    history.current.push({
+      entries: entriesRef.current,
+      selected: selectedRef.current,
+      revealed: revealedRef.current,
+      stash: stash.current,
+    });
+    setCanUndo(true);
+    
+    future.current = [];
+    setCanRedo(false);
 
     if (!revealed) {
       stash.current = entries.slice();
@@ -350,14 +445,18 @@ export default function Sudoku() {
             writeCell(selected, '');
           }
         }}>erase</button>
+        <button onClick={undo} disabled={!canUndo} title="undo (ctrl+z)">undo</button>
+        <button onClick={redo} disabled={!canRedo} title="redo (ctrl+shift+z)">redo</button>
         <button className="danger" onClick={reveal}>
           {revealed ? 'hide answer' : 'show answer'}
         </button>
       </div>
       
+      <p className={`foot ${bad.size ? 'bad' : ''}`}>{note}</p>
+      
       <AlphabetEditor alphabet={alphabet} onApply={applyAlphabet} onReset={resetAlphabet} resetKey={resetKey} />
 
-      <p className={`foot ${bad.size ? 'bad' : ''}`}>{note}</p>
+      <p className={`foot ${bad.size ? 'bad' : ''}`}>made with ♥ by j.valeska</p>
 
       {solved && (
         <div className="win">
