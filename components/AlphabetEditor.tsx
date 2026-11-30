@@ -22,6 +22,11 @@ function segment(s: string): string[] {
   return Array.from(s);
 }
 
+const MODIFIERS = new Set([
+  'Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock',
+  'Fn', 'FnLock', 'Hyper', 'Super', 'Symbol', 'SymbolLock', 'OS',
+]);
+
 export default function AlphabetEditor({ alphabet, onApply, onReset, resetKey }: Props) {
   const [draft, setDraft] = useState<string[]>(alphabet);
   const [note, setNote] = useState('nine slots - one character each, no repeats');
@@ -97,13 +102,16 @@ export default function AlphabetEditor({ alphabet, onApply, onReset, resetKey }:
   };
 
   const onKeyDown = (i: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (MODIFIERS.has(e.key)) return;
     if (e.key === 'Enter' || e.key === 'ArrowRight') {
       e.preventDefault();
       if (i < 8) focusSlot(i + 1);
+      return;
     }
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
       if (i > 0) focusSlot(i - 1);
+      return;
     }
     if (e.key === 'Backspace' && !draft[i] && i > 0) {
       e.preventDefault();
