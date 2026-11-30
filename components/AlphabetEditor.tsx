@@ -98,11 +98,11 @@ export default function AlphabetEditor({ alphabet, onApply, onReset, resetKey }:
     const next = draft.slice();
     next[i] = ch;
     commit(next);
-    if (i < 8) focusSlot(i + 1);
+    //if (i < 8) focusSlot(i + 1);
   };
 
   const onKeyDown = (i: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (MODIFIERS.has(e.key) || (e.keyCode === 229 && e.key === 'Unidentified')) return;
+    if (MODIFIERS.has(e.key)) return;
     if (e.key === 'Enter' || e.key === 'ArrowRight') {
       e.preventDefault();
       if (i < 8) focusSlot(i + 1);
@@ -139,7 +139,12 @@ export default function AlphabetEditor({ alphabet, onApply, onReset, resetKey }:
               ch && !/^[\p{L}\p{N}]$/u.test(ch) ? 'glyph-tight' : '',
             ].filter(Boolean).join(' ')}
             onFocus={(e) => e.target.select()}
-            onChange={(e) => write(i, e.target.value)}
+            onChange={(e) => {
+              const before = draft[i];
+              write(i, e.target.value);
+              if (i < 8 && draft[i] === before) return;
+              if (i < 8) focusSlot(i + 1);
+            }}
             onKeyDown={(e) => onKeyDown(i, e)}
           />
         ))}
