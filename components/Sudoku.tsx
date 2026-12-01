@@ -9,6 +9,8 @@ import {
   SYMBOLS,
 } from '@/lib/sudoku';
 import AlphabetEditor from '@/components/AlphabetEditor';
+import PlayerRecords from '@/components/PlayerRecords';
+import { addRecord, loadRecords } from '@/lib/records';
 
 /*
 const KEYMAP: Record<string, number> = {
@@ -105,6 +107,11 @@ type Snapshot = {
 };
 
 const emptyBoard = (): Board => Array(81).fill('');
+
+function heartsFor(hints: number, slips: number) {
+  const base = 5 - Math.min(4, Math.floor(hints / 2) + Math.floor(slips / 3));
+  return hints === 0 && slips <= 2 ? 5 : Math.max(1, Math.min(base, 4));
+}
 
 const CLEAN_LINES = [
   'nine symbols, zero excuses.',
@@ -204,8 +211,10 @@ export default function Sudoku() {
   const [slips, setSlips] = useState(0);
   const [winLine, setWinLine] = useState('');
   const [winDismissed, setWinDismissed] = useState(false);
-  const stash = useRef<Board | null>(null);
-  
+  const [recordsVersion, setRecordsVersion] = useState(0);
+  const [newBest, setNewBest] = useState(false);
+  const recordedRef = useRef(false);
+  const stash = useRef<Board | null>(null);  
   const history = useRef<Snapshot[]>([]);
   const [canUndo, setCanUndo] = useState(false);
   const entriesRef = useRef<Board>(entries);
@@ -292,6 +301,8 @@ export default function Sudoku() {
     setHints(0);
     setSlips(0);
     setWinDismissed(false);
+    setNewBest(false);
+    recordedRef.current = false;
     setNote('new game, good luck!');
   }, []);
 
@@ -331,6 +342,22 @@ export default function Sudoku() {
               ? NEARLY_LINES[Math.floor(Math.random() * NEARLY_LINES.length)]
               : HELPED_LINES[Math.floor(Math.random() * HELPED_LINES.length)],
         );
+        
+      if (!recordedRef.current) {
+        recordedRef.current = true;
+        const previous = loadRecords()
+          .filter((r) => r.difficulty === game.difficulty)
+          .reduce<number | null>((best, r) => (best === null || r.seconds < best ? r.seconds : best), null);
+        setNewBest(previous === null || seconds < previous);
+        addRecord({
+          difficulty: game.difficulty,
+          seconds,
+          hints,
+          slips,
+          hearts: heartsFor(hints, slips),
+        });
+        setRecordsVersion((v) => v + 1);
+      }
       }
     }, [ready, values, bad, solved, revealed, seconds, game.difficulty, hints]);
 
@@ -481,8 +508,8 @@ export default function Sudoku() {
   const selRow = selected >= 0 ? (selected / 9) | 0 : -1;
   const selCol = selected >= 0 ? selected % 9 : -1;
   const selBox = selected >= 0 ? ((selRow / 3) | 0) * 3 + ((selCol / 3) | 0) : -1;
-  const baseScore = 5 - Math.min(4, Math.floor(hints / 2) + Math.floor(slips / 3));
-  const hearts = hints === 0 && slips <= 2 ? 5 : Math.max(1, Math.min(baseScore, 4));
+
+  const hearts = heartsFor(hints, slips);
 /*
       <header className="head">
         <h1>sudoku, but it&apos;s <span className="phrase">I LOVE YOU &lt;3</span></h1>
@@ -591,6 +618,7 @@ export default function Sudoku() {
             </div>
             <div className="big">you got it <span className="heart">&lt;3</span></div>
             <p className="win-line">{winLine}</p>
+            {newBest && <div className="win-best">new personal record</div>}
             <div className="small">
               finished in {fmt(seconds)} · {game.difficulty} · {hints} hint{hints === 1 ? '' : 's'} · {slips} slip{slips === 1 ? '' : 's'}
             </div>
@@ -618,6 +646,8 @@ export default function Sudoku() {
           <button onClick={() => newGame(game.difficulty)}>new</button>
         </div>
       )}
+      
+      <PlayerRecords version={recordsVersion} />
       
       <p className="foot">made with <span className="foot bad">♥</span> by j.valeska</p>
     </div>
